@@ -114,7 +114,7 @@
       '</div>';
     document.body.appendChild(host);
 
-    var f = raiz.querySelector('.f'), b = raiz.querySelector('.b'), reloj = 0;
+    var f = raiz.querySelector('.f'), b = raiz.querySelector('.b'), reloj = 0, fijado = false;
 
     var puesto = '';
     function ubicar() {
@@ -156,12 +156,18 @@
       if (solo) reloj = setTimeout(cerrar, 6500);
     }
     function cerrar() {
-      clearTimeout(reloj);
+      clearTimeout(reloj); fijado = false;
       f.classList.remove('a'); b.setAttribute('aria-expanded', 'false');
       ubicar();
     }
 
-    b.addEventListener('click', function () { f.classList.contains('a') ? cerrar() : abrir(false); });
+    // Tocar el sello abre el rótulo y lo deja abierto; tocarlo otra vez lo cierra.
+    // Si ya estaba abierto solo (al pasar el mouse o en la presentación inicial), el primer toque lo deja fijo.
+    b.addEventListener('click', function () {
+      if (!f.classList.contains('a')) { abrir(false); fijado = true; }
+      else if (!fijado) { clearTimeout(reloj); fijado = true; }
+      else cerrar();
+    });
     document.addEventListener('pointerdown', function (e) { if (!host.contains(e.target)) cerrar(); }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrar(); });
     window.addEventListener('resize', ubicar);
@@ -171,8 +177,8 @@
       setInterval(ubicar, 500);
     }
     if (window.matchMedia && window.matchMedia('(hover:hover)').matches) {
-      host.addEventListener('mouseenter', function () { abrir(false); });
-      host.addEventListener('mouseleave', function () { reloj = setTimeout(cerrar, 500); });
+      host.addEventListener('mouseenter', function () { if (!fijado) abrir(false); });
+      host.addEventListener('mouseleave', function () { if (!fijado) { clearTimeout(reloj); reloj = setTimeout(cerrar, 500); } });
     }
 
     // El rótulo se presenta solo una vez por visita a cada web: en su portada,
